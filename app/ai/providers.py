@@ -1,11 +1,11 @@
 """Provider-neutral interface. Concrete vendor adapters are added after provider selection."""
 
-from typing import Protocol, TypeVar
+import typing
 
 from pydantic import BaseModel
 
 
-T = TypeVar("T", bound=BaseModel)
+T = typing.TypeVar("T", bound=BaseModel)
 
 
 class AIProviderError(RuntimeError):
@@ -16,7 +16,7 @@ class AIProviderNotConfigured(AIProviderError):
     """Raised when no external model provider has been configured."""
 
 
-class StructuredAIProvider(Protocol):
+class StructuredAIProvider(typing.Protocol):
     """A provider must return validated structured output, not arbitrary text."""
 
     async def generate_structured(
