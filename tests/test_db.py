@@ -45,6 +45,60 @@ def test_direction_stored_as_value(session, db_engine):
     assert stored == "incoming"
 
 
+def test_sqlite_foreign_keys_enforced(session):
+    """Regression: SQLite runs with PRAGMA foreign_keys=ON, so inserting a
+    spam report for a nonexistent call record must fail."""
+    from sqlalchemy.exc import IntegrityError
+
+    orphan = SpamReport(
+        call_record_id="nonexistent", owner_id=OWNER_A, category="spam"
+    )
+    session.add(orphan)
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+
+def test_no_orphan_spam_reports_after_erase(session):
+    """Regression: erasing all owner data must leave no orphan spam reports."""
+    record = svc.create_call_record(session, OWNER_A, _record_data())
+    svc.add_spam_report(session, OWNER_A, record.id, SpamReportCreate(category="spam"))
+    svc.create_blocked_number(session, OWNER_A, BlockedNumberCreate(phone_number="+39 555"))
+    svc.delete_all_for_owner(session, OWNER_A)
+    remaining_reports = session.query(SpamReport).count()
+    remaining_blocked = session.query(BlockedNumber).count()
+    remaining_records = session.query(CallRecord).count()
+    assert remaining_reports == 0
+    assert remaining_blocked == 0
+    assert remaining_records == 0
+
+
+def test_no_orphan_spam_reports_after_purge(session):
+    """Regression: retention purge must remove spam reports of purged records."""
+    old = svc.create_call_record(session, OWNER_A, _record_data())
+    svc.add_spam_report(session, OWNER_A, old.id, SpamReportCreate(category="spam"))
+    old.call_at = datetime.now(timezone.utc) - timedelta(days=400)
+    session.commit()
+    svc.create_call_record(session, OWNER_A, _record_data())  # recent, must survive
+    deleted = svc.purge_older_than(session, OWNER_A, days=365)
+    assert deleted == 1
+    assert session.query(SpamReport).count() == 0
+    _, total = svc.list_call_records(session, OWNER_A)
+    assert total == 1
+
+
+def test_erase_isolated_to_owner(session):
+    """Regression: erasing owner A must not touch owner B's data."""
+    rec_a = svc.create_call_record(session, OWNER_A, _record_data())
+    svc.add_spam_report(session, OWNER_A, rec_a.id, SpamReportCreate(category="spam"))
+    rec_b = svc.create_call_record(session, OWNER_B, _record_data())
+    svc.add_spam_report(session, OWNER_B, rec_b.id, SpamReportCreate(category="fraud"))
+    svc.delete_all_for_owner(session, OWNER_A)
+    items_b, total_b = svc.list_call_records(session, OWNER_B)
+    assert total_b == 1
+    assert session.query(SpamReport).filter(SpamReport.owner_id == OWNER_B).count() == 1
+
+
 def test_insert_and_read(session):
     record = svc.create_call_record(session, OWNER_A, _record_data())
     assert record.id
@@ -132,16 +186,6 @@ def test_blocked_number_isolation(session):
     blocked = svc.create_blocked_number(session, OWNER_A, BlockedNumberCreate(phone_number="+39 999"))
     with pytest.raises(NotFoundError):
         svc.delete_blocked_number(session, OWNER_B, blocked.id)
-
-
-def test_erase_all_for_owner(session):
-    svc.create_call_record(session, OWNER_A, _record_data())
-    svc.create_call_record(session, OWNER_A, _record_data(direction=Direction.MISSED, phone_number=None))
-    svc.create_call_record(session, OWNER_B, _record_data())
-    deleted = svc.delete_all_for_owner(session, OWNER_A)
-    assert deleted == 2
-    _, total_b = svc.list_call_records(session, OWNER_B)
-    assert total_b == 1
 
 
 def test_retention_purge(session):

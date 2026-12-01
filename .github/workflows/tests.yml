@@ -22,13 +22,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
+      - name: Lint (ruff)
+        run: ruff check app tests
+
       - name: Verify application imports
         run: python -c "from app.main import app; print('App loaded:', app.title, app.version)"
 
-      - name: Verify Alembic migrations (SQLite)
+      - name: Verify Alembic migrations (SQLite, upgrade + downgrade + upgrade)
         env:
           DATABASE_URL: "sqlite:////tmp/ci_migrations.db"
         run: |
+          alembic upgrade head
+          alembic downgrade base
           alembic upgrade head
           alembic current
 
