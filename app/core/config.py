@@ -27,6 +27,22 @@ class Settings(BaseSettings):
     # CORS: restrictive by default. Extend via comma-separated origins.
     CORS_ORIGINS: str = ""
 
+    # --- Database (FASE 2) ---
+    # SQLite for dev/test, PostgreSQL for production. No default password.
+    DATABASE_URL: str = "sqlite:///./lonewolf.db"
+
+    # Bearer tokens mapped to owner ids: "token:owner_id,token2:owner2".
+    # Empty = data endpoints disabled. Never logged, never committed.
+    OWNER_TOKENS: str = ""
+
+    # Retention policy: delete owner data older than N days.
+    # Empty/0 = retention disabled (no automatic deletion).
+    RETENTION_DAYS: int = 0
+
+    # Dev convenience only: create tables on startup (SQLite/dev).
+    # Production must use Alembic migrations.
+    CREATE_TABLES_ON_STARTUP: bool = True
+
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT.lower() == "production"
@@ -38,6 +54,22 @@ class Settings(BaseSettings):
             # Restrictive default: same-origin requests only (no wildcard).
             return []
         return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+    @property
+    def owner_token_map(self) -> dict[str, str]:
+        """Parse OWNER_TOKENS into {token: owner_id}. Malformed entries are skipped."""
+        mapping: dict[str, str] = {}
+        for pair in self.OWNER_TOKENS.split(","):
+            pair = pair.strip()
+            if not pair:
+                continue
+            if ":" not in pair:
+                continue
+            token, owner_id = pair.split(":", 1)
+            token, owner_id = token.strip(), owner_id.strip()
+            if token and owner_id:
+                mapping[token] = owner_id
+        return mapping
 
 
 @lru_cache
