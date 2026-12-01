@@ -2,6 +2,8 @@
 
 from app.ai.contracts import AgentAnalysis, FinalReport
 from app.ai.dependencies import get_ai_provider
+from app.ai.mistral import AIProviderTimeout
+from app.ai.providers import AIProviderError
 
 
 TOKEN_A = {"Authorization": "Bearer token-a"}
@@ -75,3 +77,41 @@ def test_ai_report_is_disabled_without_mistral_api_key(client, monkeypatch):
         get_settings.cache_clear()
 
     assert response.status_code == 503
+
+
+class FailingProvider:
+    def __init__(self, error):
+        self.error = error
+
+    async def generate_structured(self, *, system_prompt, payload, response_model):
+        raise self.error
+
+
+def test_ai_report_maps_provider_timeout_to_504(client):
+    from app.main import app
+
+    app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(
+        AIProviderTimeout("internal timeout")
+    )
+    try:
+        response = client.post("/ai/reports", headers=TOKEN_A)
+    finally:
+        app.dependency_overrides.pop(get_ai_provider, None)
+
+    assert response.status_code == 504
+    assert "internal timeout" not in response.text
+
+
+def test_ai_report_maps_provider_error_to_502(client):
+    from app.main import app
+
+    app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(
+        AIProviderError("upstream failure")
+    )
+    try:
+        response = client.post("/ai/reports", headers=TOKEN_A)
+    finally:
+        app.dependency_overrides.pop(get_ai_provider, None)
+
+    assert response.status_code == 502
+    assert "upstream failure" not in response.text
