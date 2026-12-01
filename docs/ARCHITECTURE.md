@@ -1,4 +1,4 @@
-# LONEWOLF CALL TRACE — Architettura (FASE 2)
+# LONEWOLF CALL TRACE — Architettura (FASE 1–3)
 
 FASE 1 (base FastAPI, health, CORS, logging, error handling) resta invariata. Questa fase aggiunge la persistenza.
 
@@ -46,7 +46,7 @@ Tutti i modelli estendono `TimestampMixin` (created_at/updated_at) e hanno `owne
 
 ## CI
 
-Step aggiunti (workflow FASE 1 non eliminato): verifica migrazioni Alembic su SQLite; suite completa pytest.
+La pipeline verifica Ruff, import dell'applicazione, migrazioni Alembic su SQLite e PostgreSQL (upgrade/downgrade/upgrade), e l'intera suite Pytest FASE 1–3.
 
 
 ## FASE 3 — Segnalazioni e analytics owner-scoped
