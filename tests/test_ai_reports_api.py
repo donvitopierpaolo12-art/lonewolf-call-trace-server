@@ -13,7 +13,7 @@ class FakeReportProvider:
     async def generate_structured(self, *, system_prompt, payload, response_model):
         self.payloads.append(payload)
         if response_model is contracts.AgentAnalysis:
-            return AgentAnalysis(
+            return contracts.AgentAnalysis(
                 agent="sentinel" if len(self.payloads) == 1 else "shadow",
                 summary="Verifica di test",
                 findings=[],
@@ -47,7 +47,7 @@ def test_ai_report_returns_validated_report_and_only_aggregate_data(client):
     try:
         response = client.post("/ai/reports?days=30", headers=TOKEN_A)
     finally:
-        app.dependency_overrides.pop(get_ai_provider, None)
+        app.dependency_overrides.pop(dependencies.get_ai_provider, None)
 
     assert response.status_code == 200
     assert response.json()["title"] == "Rapporto LONEWOLF"
@@ -88,7 +88,7 @@ def test_ai_report_maps_provider_timeout_to_504(client):
     from app.main import app
 
     app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(
-        providers.AIProviderTimeout("internal timeout")
+        providers.providers.AIProviderTimeout("internal timeout")
     )
     try:
         response = client.post("/ai/reports", headers=TOKEN_A)
@@ -103,7 +103,7 @@ def test_ai_report_maps_provider_error_to_502(client):
     from app.main import app
 
     app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(
-        providers.AIProviderError("upstream failure")
+        providers.providers.AIProviderError("upstream failure")
     )
     try:
         response = client.post("/ai/reports", headers=TOKEN_A)
