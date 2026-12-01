@@ -61,7 +61,7 @@ def create_app() -> FastAPI:
 
         init_db()
 
-    logger.info("Application %s v%s initialized", settings.APP_NAME, __version__)
+    logger.info("Application %s v%s initialized", settings.APP_NAME, settings.APP_VERSION)
     return application
 
 

@@ -24,7 +24,7 @@ async def root() -> dict:
     settings = get_settings()
     return {
         "service": settings.APP_NAME,
-        "version": __version__,
+        "version": settings.APP_VERSION,
         "docs": "/docs" if not settings.is_production else None,
         "health": "/health",
     }
