@@ -102,13 +102,13 @@ def test_ai_report_maps_provider_timeout_to_504(client):
 def test_ai_report_maps_provider_error_to_502(client):
     from app.main import app
 
-    app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(
+    app.dependency_overrides[dependencies.get_ai_provider] = lambda: FailingProvider(
         providers.AIProviderError("upstream failure")
     )
     try:
         response = client.post("/ai/reports", headers=TOKEN_A)
     finally:
-        app.dependency_overrides.pop(get_ai_provider, None)
+        app.dependency_overrides.pop(dependencies.get_ai_provider, None)
 
     assert response.status_code == 502
     assert "upstream failure" not in response.text
