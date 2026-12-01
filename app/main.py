@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import analytics, ai_reports, blocked_numbers, call_records, health
+from app.api.routes import ai_reports, analytics, blocked_numbers, call_records, health
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.security import (
