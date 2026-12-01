@@ -87,6 +87,11 @@ class SpamReportList(BaseModel):
     total: int
 
 
+class SpamReportList(BaseModel):
+    items: list[SpamReportRead]
+    total: int
+
+
 class CallRecordRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
