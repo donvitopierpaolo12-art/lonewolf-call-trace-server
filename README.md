@@ -73,7 +73,7 @@ I test usano database SQLite temporanei creati per ogni sessione.
 
 ## Architettura
 
-Vedi [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Vedi [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md) per la fondazione multi-agente AI (SENTINEL, SHADOW e NEXUS).
 
 ## CI
 
