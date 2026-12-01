@@ -24,11 +24,16 @@ async def create_ai_report(
     response: Response,
     owner_id: str = Depends(require_owner),
     db: Session = Depends(get_db),
-    provider: StructuredAIProvider = Depends(get_ai_provider),
+    provider: StructuredAIProvider | None = Depends(get_ai_provider),
     days: int = Query(default=30, ge=1, le=3650),
 ) -> FinalReport:
     """Generate an AI report from aggregate statistics belonging to this owner."""
     response.headers["Cache-Control"] = "no-store"
+    if provider is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI provider is not configured",
+        )
     summary = AnalyticsSummary.model_validate(get_owner_analytics(db, owner_id, days))
     context = AnalyticsContext.model_validate(summary.model_dump())
     try:
