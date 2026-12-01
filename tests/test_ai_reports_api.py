@@ -1,5 +1,8 @@
 """Tests for authenticated, aggregate-only AI report generation."""
 
+# Keep explicit module aliases; Ruff/isort repeatedly misclassifies this local package block.
+# ruff: noqa: I001
+
 import app.ai.contracts as contracts
 import app.ai.dependencies as dependencies
 import app.ai.providers as providers
