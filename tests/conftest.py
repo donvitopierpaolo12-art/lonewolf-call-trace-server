@@ -1,6 +1,11 @@
 """Shared test fixtures: temporary SQLite database and API client."""
 
+import os
+
 import pytest
+
+# Avoid creating the default development database while importing the app in tests.
+os.environ.setdefault("CREATE_TABLES_ON_STARTUP", "false")
 from fastapi.testclient import TestClient
 
 

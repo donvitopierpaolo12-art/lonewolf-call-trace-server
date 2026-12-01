@@ -10,7 +10,7 @@ router = APIRouter()
 
 @router.get("/health", tags=["health"])
 async def health_check() -> dict:
-    """Liveness/readiness probe. Exposes no sensitive information."""
+    """Liveness probe. Exposes no sensitive information."""
     settings = get_settings()
     return {
         "status": "ok",
@@ -26,6 +26,6 @@ async def root() -> dict:
     return {
         "service": settings.APP_NAME,
         "version": __version__,
-        "docs": "/docs",
+        "docs": "/docs" if not settings.is_production else None,
         "health": "/health",
     }

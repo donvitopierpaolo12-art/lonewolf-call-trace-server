@@ -2,12 +2,16 @@
 
 import enum
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, Enum, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+
+if TYPE_CHECKING:
+    from app.models.spam_report import SpamReport
 
 
 def _new_id() -> str:
@@ -34,7 +38,7 @@ class CallRecord(Base, TimestampMixin):
     call_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
     )
     duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Store the *value* ("incoming"), not the member name ("INCOMING"),

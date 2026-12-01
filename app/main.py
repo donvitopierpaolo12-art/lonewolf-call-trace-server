@@ -2,10 +2,9 @@
 
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi import HTTPException
 
 from app import __version__
 from app.api.routes import blocked_numbers, call_records, health
@@ -54,7 +53,11 @@ def create_app() -> FastAPI:
 
     # Development convenience: create tables on startup.
     # Production must run Alembic migrations instead.
-    if settings.CREATE_TABLES_ON_STARTUP and settings.DATABASE_URL.startswith("sqlite"):
+    if (
+        settings.CREATE_TABLES_ON_STARTUP
+        and not settings.is_production
+        and settings.DATABASE_URL.startswith("sqlite")
+    ):
         from app.db.session import init_db
 
         init_db()

@@ -1,10 +1,15 @@
 """SpamReport model: an owner-reported spam classification of a call."""
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
 from app.models.call_record import _new_id
+
+if TYPE_CHECKING:
+    from app.models.call_record import CallRecord
 
 
 class SpamReport(Base, TimestampMixin):

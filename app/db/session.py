@@ -14,9 +14,9 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+import app.models  # noqa: F401  (register models on Base.metadata)
 from app.core.config import get_settings
 from app.db.base import Base
-import app.models  # noqa: F401  (register models on Base.metadata)
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +27,7 @@ def create_database_engine(database_url: str) -> Engine:
         engine = create_engine(database_url, connect_args={"check_same_thread": False})
 
         @event.listens_for(engine, "connect")
-        def _enable_sqlite_fk(dbapi_connection, connection_record):  # noqa: ANN001
+        def _enable_sqlite_fk(dbapi_connection, connection_record):
             cursor = dbapi_connection.cursor()
             cursor.execute("PRAGMA foreign_keys=ON")
             cursor.close()

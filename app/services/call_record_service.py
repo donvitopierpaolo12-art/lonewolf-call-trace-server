@@ -10,7 +10,7 @@ backend, even if foreign-key enforcement were unavailable.
 """
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -39,7 +39,7 @@ def create_call_record(db: Session, owner_id: str, data: CallRecordCreate) -> Ca
     record = CallRecord(
         owner_id=owner_id,
         phone_number=data.phone_number,
-        call_at=data.call_at or datetime.now(timezone.utc),
+        call_at=data.call_at or datetime.now(UTC),
         duration_seconds=data.duration_seconds,
         direction=data.direction,
         is_private_number=data.is_private_number,
@@ -137,7 +137,7 @@ def purge_older_than(db: Session, owner_id: str, days: int) -> int:
     """
     if days <= 0:
         return 0
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    cutoff = datetime.now(UTC) - timedelta(days=days)
     old_ids = select(CallRecord.id).where(
         CallRecord.owner_id == owner_id, CallRecord.call_at < cutoff
     )

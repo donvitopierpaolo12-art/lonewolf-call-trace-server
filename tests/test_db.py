@@ -1,12 +1,12 @@
 """FASE 2 tests: database, models, validation, isolation, error handling."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import inspect, text
 
-from app.models import BlockedNumber, CallRecord, SpamReport, Direction
+from app.models import BlockedNumber, CallRecord, Direction, SpamReport
 from app.schemas.blocked_number import BlockedNumberCreate
 from app.schemas.call_record import CallRecordCreate, CallRecordUpdate, SpamReportCreate
 from app.services import call_record_service as svc
@@ -17,7 +17,7 @@ OWNER_B = "owner-b"
 
 
 def _record_data(**overrides) -> CallRecordCreate:
-    base = dict(direction=Direction.INCOMING, phone_number="+39 012 3456", duration_seconds=120)
+    base = {"direction": Direction.INCOMING, "phone_number": "+39 012 3456", "duration_seconds": 120}
     base.update(overrides)
     return CallRecordCreate(**base)
 
@@ -77,7 +77,7 @@ def test_no_orphan_spam_reports_after_purge(session):
     """Regression: retention purge must remove spam reports of purged records."""
     old = svc.create_call_record(session, OWNER_A, _record_data())
     svc.add_spam_report(session, OWNER_A, old.id, SpamReportCreate(category="spam"))
-    old.call_at = datetime.now(timezone.utc) - timedelta(days=400)
+    old.call_at = datetime.now(UTC) - timedelta(days=400)
     session.commit()
     svc.create_call_record(session, OWNER_A, _record_data())  # recent, must survive
     deleted = svc.purge_older_than(session, OWNER_A, days=365)
@@ -94,7 +94,7 @@ def test_erase_isolated_to_owner(session):
     rec_b = svc.create_call_record(session, OWNER_B, _record_data())
     svc.add_spam_report(session, OWNER_B, rec_b.id, SpamReportCreate(category="fraud"))
     svc.delete_all_for_owner(session, OWNER_A)
-    items_b, total_b = svc.list_call_records(session, OWNER_B)
+    _items_b, total_b = svc.list_call_records(session, OWNER_B)
     assert total_b == 1
     assert session.query(SpamReport).filter(SpamReport.owner_id == OWNER_B).count() == 1
 
@@ -190,7 +190,7 @@ def test_blocked_number_isolation(session):
 
 def test_retention_purge(session):
     old = svc.create_call_record(session, OWNER_A, _record_data())
-    old.call_at = datetime.now(timezone.utc) - timedelta(days=400)
+    old.call_at = datetime.now(UTC) - timedelta(days=400)
     session.commit()
     svc.create_call_record(session, OWNER_A, _record_data())
     deleted = svc.purge_older_than(session, OWNER_A, days=365)
