@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import inspect
+from sqlalchemy import inspect, text
 
 from app.models import SpamReport, Direction
 from app.schemas.blocked_number import BlockedNumberCreate
@@ -26,6 +26,23 @@ def test_create_tables(db_engine):
     inspector = inspect(db_engine)
     tables = set(inspector.get_table_names())
     assert {"call_records", "spam_reports", "blocked_numbers"} <= tables
+
+
+def test_model_indexes_created(db_engine):
+    """Regression: indexes declared on the models must exist."""
+    inspector = inspect(db_engine)
+    names = {ix["name"] for ix in inspector.get_indexes("call_records")}
+    assert {"ix_call_records_owner_id", "ix_call_records_phone_number", "ix_call_records_is_spam"} <= names
+
+
+def test_direction_stored_as_value(session, db_engine):
+    """Regression: the DB must store the enum *value* ("incoming"),
+    consistent with the Alembic migration CHECK constraint."""
+    record = svc.create_call_record(session, OWNER_A, _record_data())
+    stored = session.execute(
+        text("SELECT direction FROM call_records WHERE id = :id"), {"id": record.id}
+    ).scalar_one()
+    assert stored == "incoming"
 
 
 def test_insert_and_read(session):

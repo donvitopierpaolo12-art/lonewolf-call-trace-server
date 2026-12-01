@@ -1,6 +1,7 @@
 """FASE 2 API tests: auth enforcement, CRUD, isolation via HTTP."""
 
 import pytest
+from fastapi.testclient import TestClient
 
 TOKEN_A = {"Authorization": "Bearer token-a"}
 TOKEN_B = {"Authorization": "Bearer token-b"}
@@ -17,9 +18,15 @@ def _payload(**overrides) -> dict:
     return base
 
 
-def test_data_endpoints_disabled_without_auth_config(no_auth_env, client):
-    response = client.get("/call-records")
-    assert response.status_code == 503
+def test_data_endpoints_disabled_without_auth_config(no_auth_env):
+    """Regression: this test must not depend on the client fixture, which
+    pulls in auth_env and would re-enable OWNER_TOKENS after no_auth_env."""
+    from app.main import app
+
+    with TestClient(app) as c:
+        response = c.get("/call-records")
+        assert response.status_code == 503
+        assert "authentication is not configured" in response.json()["error"]["message"]
 
 
 def test_missing_token_401(client):
