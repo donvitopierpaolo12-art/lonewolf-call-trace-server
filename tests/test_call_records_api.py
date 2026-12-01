@@ -133,3 +133,30 @@ def test_blocked_numbers_flow(client):
     assert client.post("/blocked-numbers", json={"phone_number": "+39 555 000"}, headers=TOKEN_A).status_code == 409
     blocked_id = created.json()["id"]
     assert client.delete(f"/blocked-numbers/{blocked_id}", headers=TOKEN_A).status_code == 204
+
+
+def test_purge_explicit_zero_disables_configured_retention(client, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("RETENTION_DAYS", "365")
+    get_settings.cache_clear()
+    try:
+        old_call_at = (datetime.now(UTC) - timedelta(days=400)).isoformat()
+        created = client.post(
+            "/call-records",
+            json=_payload(call_at=old_call_at),
+            headers=TOKEN_A,
+        )
+        assert created.status_code == 201
+
+        response = client.post(
+            "/call-records/maintenance/purge?days=0",
+            headers=TOKEN_A,
+        )
+        assert response.status_code == 200
+        assert response.json() == {"deleted": 0, "retention_days": 0}
+        assert client.get("/call-records", headers=TOKEN_A).json()["total"] == 1
+    finally:
+        get_settings.cache_clear()

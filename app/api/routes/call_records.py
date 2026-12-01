@@ -132,9 +132,9 @@ async def add_spam_report(
 async def purge_old_records(
     owner_id: str = Depends(require_owner),
     db: Session = Depends(get_db),
-    days: int = Query(default=0, ge=0, le=3650),
+    days: int | None = Query(default=None, ge=0, le=3650),
 ) -> dict:
-    """Apply the configurable retention policy to the calling owner's data."""
-    effective = days or get_settings().RETENTION_DAYS
+    """Apply the configured retention policy or an explicit per-request override."""
+    effective = get_settings().RETENTION_DAYS if days is None else days
     deleted = svc.purge_older_than(db, owner_id, effective)
     return {"deleted": deleted, "retention_days": effective}
