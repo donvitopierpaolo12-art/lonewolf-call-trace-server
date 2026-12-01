@@ -16,7 +16,8 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.models import BlockedNumber, CallRecord, Direction, SpamReport
+from app.models import AuditEvent, BlockedNumber, CallRecord, Direction, SpamReport
+from app.services.audit_service import record_audit_event
 from app.schemas.blocked_number import BlockedNumberCreate
 from app.schemas.call_record import CallRecordCreate, CallRecordUpdate, SpamReportCreate
 
@@ -47,6 +48,7 @@ def create_call_record(db: Session, owner_id: str, data: CallRecordCreate) -> Ca
         notes=data.notes,
     )
     db.add(record)
+    record_audit_event(db, owner_id, "call_record.created", "call_record", record.id)
     _commit_or_raise(db)
     logger.info("Call record created for owner %s", owner_id)
     return record
@@ -97,6 +99,7 @@ def update_call_record(
     updates = data.model_dump(exclude_unset=True)
     for field, value in updates.items():
         setattr(record, field, value)
+    record_audit_event(db, owner_id, "call_record.updated", "call_record", record.id)
     _commit_or_raise(db)
     logger.info("Call record %s updated for owner %s", record_id, owner_id)
     return record
@@ -105,6 +108,7 @@ def update_call_record(
 def delete_call_record(db: Session, owner_id: str, record_id: str) -> None:
     record = get_call_record(db, owner_id, record_id)
     # ORM delete: cascade loads and removes child spam_reports.
+    record_audit_event(db, owner_id, "call_record.deleted", "call_record", record.id)
     db.delete(record)
     _commit_or_raise(db)
     logger.info("Call record %s deleted for owner %s", record_id, owner_id)
@@ -117,6 +121,7 @@ def delete_all_for_owner(db: Session, owner_id: str) -> int:
     Child rows are deleted explicitly (bulk deletes bypass ORM cascade),
     and the ON DELETE CASCADE remains as a backend-level safety net.
     """
+    db.execute(delete(AuditEvent).where(AuditEvent.owner_id == owner_id))
     deleted_reports = db.execute(
         delete(SpamReport).where(SpamReport.owner_id == owner_id)
     ).rowcount
@@ -152,6 +157,8 @@ def purge_older_than(db: Session, owner_id: str, days: int) -> int:
     deleted = db.execute(
         delete(CallRecord).where(CallRecord.owner_id == owner_id, CallRecord.call_at < cutoff)
     ).rowcount
+    if deleted:
+        record_audit_event(db, owner_id, "call_record.retention_purged", "call_record")
     _commit_or_raise(db)
     if deleted:
         logger.info("Retention purge for owner %s: %s records, %s reports", owner_id, deleted, deleted_reports)
@@ -172,6 +179,7 @@ def add_spam_report(
     record.spam_report_count += 1
     # Keep the ORM relationship and identity map synchronized for cascades.
     record.spam_reports.append(report)
+    record_audit_event(db, owner_id, "spam_report.created", "spam_report", report.id)
     _commit_or_raise(db)
     logger.info("Spam report added to record %s for owner %s", record_id, owner_id)
     return report
@@ -242,6 +250,7 @@ def get_owner_analytics(db: Session, owner_id: str, days: int) -> dict:
 def create_blocked_number(db: Session, owner_id: str, data: BlockedNumberCreate) -> BlockedNumber:
     blocked = BlockedNumber(owner_id=owner_id, phone_number=data.phone_number, reason=data.reason)
     db.add(blocked)
+    record_audit_event(db, owner_id, "blocked_number.created", "blocked_number", blocked.id)
     try:
         db.commit()
     except IntegrityError as exc:
@@ -273,6 +282,7 @@ def delete_blocked_number(db: Session, owner_id: str, blocked_id: str) -> None:
     )
     if blocked is None:
         raise NotFoundError("Blocked number not found")
+    record_audit_event(db, owner_id, "blocked_number.deleted", "blocked_number", blocked.id)
     db.delete(blocked)
     _commit_or_raise(db)
 
