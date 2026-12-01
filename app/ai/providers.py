@@ -11,6 +11,10 @@ class AIProviderNotConfigured(AIProviderError):
     """Raised when no external model provider has been configured."""
 
 
+class AIProviderTimeout(AIProviderError):
+    """The configured AI provider did not respond before the timeout."""
+
+
 class StructuredAIProvider:
     """Base interface: providers return validated structured output, not arbitrary text."""
 
