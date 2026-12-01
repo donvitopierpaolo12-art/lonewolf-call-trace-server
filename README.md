@@ -33,7 +33,7 @@ cp .env.example .env
 | Variabile | Default | Descrizione |
 | --- | --- | --- |
 | `DATABASE_URL` | `sqlite:///./lonewolf.db` | SQLite (dev/test) o PostgreSQL (produzione) |
-| `OWNER_TOKENS` | *(vuoto)* | Coppie `token:owner_id`; vuoto = endpoint dati disabilitati |
+| `OWNER_TOKENS` | *(vuoto)* | Coppie `token:owner_id`; vuoto = endpoint dati disabilitati |\n| `AUTH_FAILURE_LIMIT` | `5` | Tentativi di autenticazione falliti prima del blocco temporaneo |\n| `AUTH_LOCKOUT_SECONDS` | `300` | Durata del blocco temporaneo in secondi (limitatore per processo) |
 | `RETENTION_DAYS` | `0` | Politica di conservazione: cancella record più vecchi di N giorni |
 | `ENVIRONMENT` | `development` | `production` disabilita `/docs` |
 | `CORS_ORIGINS` | *(vuoto)* | Origini CORS ammesse |
@@ -65,7 +65,7 @@ Endpoint:
 - `/analytics/summary?days=30` — statistiche aggregate dell'owner autenticato
 - `POST /ai/reports?days=30` — rapporto multi-agente SENTINEL → SHADOW → NEXUS (richiede Mistral API key)
 - `GET /security/status` — controlli di configurazione di sicurezza, autenticazione obbligatoria e nessun segreto esposto
-- `GET /system/monitor` — stato database e configurazione AI, senza chiamate esterne
+- `GET /system/monitor` — stato database e configurazione AI, senza chiamate esterne\n- `GET /audit/events` — registro paginato delle azioni dell’owner, senza numeri o payload personali
 - `/call-records/maintenance/purge` — applicazione della retention policy
 - `/blocked-numbers` — lista di blocco lato utente
 
