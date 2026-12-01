@@ -13,6 +13,10 @@ venv/
 *.pem
 *.key
 
+# Local databases
+*.db
+*.sqlite3
+
 # Tooling
 .pytest_cache/
 .ruff_cache/

@@ -1,8 +1,8 @@
 # LONEWOLF CALL TRACE — Server
 
-Backend FastAPI per l'analisi **legittima** di dati di chiamate forniti dall'utente, con architettura modulare predisposta all'integrazione con Mistral AI.
+Backend FastAPI per l'analisi **legittima** di dati di chiamate forniti volontariamente dall'utente, con architettura modulare predisposta all'integrazione con Mistral AI.
 
-> ⚠️ **Ambito di uso consentito**: il sistema analizza esclusivamente dati che l'utente fornisce legittimamente. Non implementa, e non implementerà, tecniche per aggirare reti telefoniche, intercettare comunicazioni, identificare intestatari di numeri privati o tracciare persone senza autorizzazione.
+> ⚠️ **Ambito di uso consentito**: il sistema archivia e analizza esclusivamente dati che l'utente fornisce legittimamente. Non implementa, e non implementerà, intercettazioni, accesso a reti degli operatori, tracciamento occulto, deanonymizzazione di numeri privati o raccolta di dati di terzi.
 
 ## Requisiti
 
@@ -24,15 +24,22 @@ cp .env.example .env
 # Modifica .env con i valori corretti. Non inserire credenziali reali nel repository.
 ```
 
-Variabili principali:
+| Variabile | Default | Descrizione |
+| --- | --- | --- |
+| `DATABASE_URL` | `sqlite:///./lonewolf.db` | SQLite (dev/test) o PostgreSQL (produzione) |
+| `OWNER_TOKENS` | *(vuoto)* | Coppie `token:owner_id`; vuoto = endpoint dati disabilitati |
+| `RETENTION_DAYS` | `0` | Politica di conservazione: cancella record più vecchi di N giorni |
+| `ENVIRONMENT` | `development` | `production` disabilita `/docs` |
+| `CORS_ORIGINS` | *(vuoto)* | Origini CORS ammesse |
 
-| Variabile      | Default        | Descrizione                                        |
-| -------------- | -------------- | -------------------------------------------------- |
-| `ENVIRONMENT`  | `development`  | `production` disabilita `/docs` e OpenAPI pubblico |
-| `LOG_LEVEL`    | `INFO`         | Livello di logging                                 |
-| `CORS_ORIGINS` | *(vuoto)*      | Origini CORS ammesse, separate da virgola          |
+## Migrazioni (Alembic)
 
-CORS è restrittivo per default: senza configurazione esplicita non sono ammesse origini esterne.
+```bash
+DATABASE_URL="sqlite:///./lonewolf.db" alembic upgrade head   # applica lo schema
+DATABASE_URL="sqlite:///./lonewolf.db" alembic revision --autogenerate -m "..."  # nuova migrazione
+```
+
+In sviluppo le tabelle vengono create automaticamente all'avvio; in produzione usare **solo** Alembic.
 
 ## Avvio locale
 
@@ -42,9 +49,12 @@ uvicorn app.main:app --reload --port 8000
 
 Endpoint:
 
-- `GET /` — descrizione del servizio
-- `GET /health` — health check
-- `GET /docs` — documentazione OpenAPI (non disponibile in produzione)
+- `GET /`, `GET /health` — servizio e health check
+- `/call-records` — CRUD dei record di chiamata (autenticazione Bearer obbligatoria)
+- `/call-records` DELETE — cancellazione di tutti i dati dell'owner (diritto all'oblio)
+- `/call-records/{id}/spam-reports` — segnalazione spam
+- `/call-records/maintenance/purge` — applicazione della retention policy
+- `/blocked-numbers` — lista di blocco lato utente
 
 ## Test
 
@@ -52,21 +62,12 @@ Endpoint:
 pytest
 ```
 
+I test usano database SQLite temporanei creati per ogni sessione.
+
 ## Architettura
 
 Vedi [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Struttura:
-
-```
-app/
-├── main.py            # Application factory FastAPI
-├── core/              # Configurazione, logging, sicurezza
-├── api/routes/        # Endpoint HTTP
-├── schemas/           # Modelli Pydantic (fase 2)
-└── services/          # Logica di business (fase 2)
-```
-
 ## CI
 
-GitHub Actions esegue su `main` e sulle PR: installazione dipendenze (Python 3.12), verifica di caricamento dell'app e `pytest`. Nessun segreto richiesto.
+GitHub Actions (Python 3.12): installazione dipendenze, verifica import, verifica migrazioni Alembic, `pytest` completo (FASE 1 + FASE 2).

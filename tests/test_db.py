@@ -3,13 +3,12 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import inspect
 
-from app.models import BlockedNumber, CallRecord, Direction, SpamReport
+from app.models import SpamReport, Direction
 from app.schemas.blocked_number import BlockedNumberCreate
-from app.schemas.call_record import CallRecordCreate, SpamReportCreate
-from pydantic import ValidationError
-from services_helpers import *  # noqa: F401,F403  (not used, kept for flake safety)
+from app.schemas.call_record import CallRecordCreate, CallRecordUpdate, SpamReportCreate
 from app.services import call_record_service as svc
 from app.services.call_record_service import ConflictError, DatabaseError, NotFoundError
 
@@ -39,22 +38,14 @@ def test_insert_and_read(session):
 
 
 def test_private_number_without_phone(session):
-    record = svc.create_call_record(session, OWNER_A, _record_data(is_private_number=True, phone_number=None))
+    record = svc.create_call_record(
+        session, OWNER_A, _record_data(is_private_number=True, phone_number=None)
+    )
     assert record.is_private_number is True
     assert record.phone_number is None
 
 
 def test_update(session):
-    record = svc.create_call_record(session, OWNER_A, _record_data())
-    updated = svc.update_call_record(
-        session, OWNER_A, record.id, type("U", (), {"model_dump": lambda self, exclude_unset: {"notes": "updated"}})()
-    )
-    assert updated.notes == "updated"
-
-
-def test_update_via_schema(session):
-    from app.schemas.call_record import CallRecordUpdate
-
     record = svc.create_call_record(session, OWNER_A, _record_data())
     updated = svc.update_call_record(
         session, OWNER_A, record.id, CallRecordUpdate(notes="nota", is_spam=True)
@@ -148,12 +139,9 @@ def test_retention_purge(session):
 
 
 def test_database_error_wrapped(session, monkeypatch):
-    record = svc.create_call_record(session, OWNER_A, _record_data())
     from sqlalchemy.exc import SQLAlchemyError
 
-    def broken_commit():
-        raise SQLAlchemyError("boom")
-
-    monkeypatch.setattr(type(session), "commit", lambda self: broken_commit())
+    record = svc.create_call_record(session, OWNER_A, _record_data())
+    monkeypatch.setattr(type(session), "commit", lambda self: (_ for _ in ()).throw(SQLAlchemyError("boom")))
     with pytest.raises(DatabaseError):
-        svc.update_call_record(session, OWNER_A, record.id, type("U", (), {"model_dump": lambda self, exclude_unset: {}})())
+        svc.update_call_record(session, OWNER_A, record.id, CallRecordUpdate(notes="x"))

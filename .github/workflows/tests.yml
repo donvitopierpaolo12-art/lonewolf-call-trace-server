@@ -25,5 +25,12 @@ jobs:
       - name: Verify application imports
         run: python -c "from app.main import app; print('App loaded:', app.title, app.version)"
 
-      - name: Run tests
+      - name: Verify Alembic migrations (SQLite)
+        env:
+          DATABASE_URL: "sqlite:////tmp/ci_migrations.db"
+        run: |
+          alembic upgrade head
+          alembic current
+
+      - name: Run tests (FASE 1 + FASE 2)
         run: pytest
