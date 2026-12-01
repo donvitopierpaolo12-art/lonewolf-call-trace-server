@@ -3,6 +3,10 @@
 Every function is scoped to an explicit owner_id: no function can ever
 read or mutate data belonging to another owner. Phone numbers are never
 logged and never appear in error messages.
+
+Bulk deletions explicitly remove child rows (spam_reports) and other
+owner entities (blocked_numbers) so that no orphans can survive, on any
+backend, even if foreign-key enforcement were unavailable.
 """
 
 import logging
@@ -52,6 +56,7 @@ def get_call_record(db: Session, owner_id: str, record_id: str) -> CallRecord:
     """Return the record only if it belongs to owner_id."""
     record = db.get(CallRecord, record_id)
     if record is None or record.owner_id != owner_id:
+        # Same response for "not found" and "not yours": no existence leak.
         raise NotFoundError("Call record not found")
     return record
 
@@ -94,30 +99,57 @@ def update_call_record(
 
 def delete_call_record(db: Session, owner_id: str, record_id: str) -> None:
     record = get_call_record(db, owner_id, record_id)
+    # ORM delete: cascade loads and removes child spam_reports.
     db.delete(record)
     _commit_or_raise(db)
     logger.info("Call record %s deleted for owner %s", record_id, owner_id)
 
 
 def delete_all_for_owner(db: Session, owner_id: str) -> int:
-    """Erase all call data of an owner (data minimization / right to erasure)."""
-    deleted = db.execute(delete(CallRecord).where(CallRecord.owner_id == owner_id)).rowcount
+    """Erase ALL data of an owner (right to erasure).
+
+    Atomically removes spam reports, blocked numbers and call records.
+    Child rows are deleted explicitly (bulk deletes bypass ORM cascade),
+    and the ON DELETE CASCADE remains as a backend-level safety net.
+    """
+    deleted_reports = db.execute(
+        delete(SpamReport).where(SpamReport.owner_id == owner_id)
+    ).rowcount
+    deleted_records = db.execute(
+        delete(CallRecord).where(CallRecord.owner_id == owner_id)
+    ).rowcount
+    deleted_blocked = db.execute(
+        delete(BlockedNumber).where(BlockedNumber.owner_id == owner_id)
+    ).rowcount
     _commit_or_raise(db)
-    logger.info("Erased %s call records for owner %s", deleted, owner_id)
-    return int(deleted or 0)
+    logger.info(
+        "Erased data for owner %s: %s records, %s reports, %s blocked numbers",
+        owner_id, deleted_records, deleted_reports, deleted_blocked,
+    )
+    return int(deleted_records or 0)
 
 
 def purge_older_than(db: Session, owner_id: str, days: int) -> int:
-    """Retention policy: delete the owner's records older than *days*."""
+    """Retention policy: delete the owner's records older than *days*.
+
+    Spam reports of the affected records are removed first, so no orphans
+    can remain regardless of backend foreign-key behavior.
+    """
     if days <= 0:
         return 0
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    old_ids = select(CallRecord.id).where(
+        CallRecord.owner_id == owner_id, CallRecord.call_at < cutoff
+    )
+    deleted_reports = db.execute(
+        delete(SpamReport).where(SpamReport.call_record_id.in_(old_ids))
+    ).rowcount
     deleted = db.execute(
         delete(CallRecord).where(CallRecord.owner_id == owner_id, CallRecord.call_at < cutoff)
     ).rowcount
     _commit_or_raise(db)
     if deleted:
-        logger.info("Retention purge: %s records removed for owner %s", deleted, owner_id)
+        logger.info("Retention purge for owner %s: %s records, %s reports", owner_id, deleted, deleted_reports)
     return int(deleted or 0)
 
 

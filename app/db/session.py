@@ -1,6 +1,7 @@
 """Engine and session management.
 
 - SQLite (dev/test) and PostgreSQL (production) via DATABASE_URL.
+- SQLite: PRAGMA foreign_keys=ON so ON DELETE CASCADE is enforced.
 - Sessions are always closed; failures roll back.
 - No credentials are ever logged.
 """
@@ -9,7 +10,7 @@ import logging
 from collections.abc import Iterator
 from functools import lru_cache
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -23,7 +24,15 @@ logger = logging.getLogger(__name__)
 def create_database_engine(database_url: str) -> Engine:
     """Create an engine with settings appropriate for the backend."""
     if database_url.startswith("sqlite"):
-        return create_engine(database_url, connect_args={"check_same_thread": False})
+        engine = create_engine(database_url, connect_args={"check_same_thread": False})
+
+        @event.listens_for(engine, "connect")
+        def _enable_sqlite_fk(dbapi_connection, connection_record):  # noqa: ANN001
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+
+        return engine
     return create_engine(database_url, pool_pre_ping=True)
 
 

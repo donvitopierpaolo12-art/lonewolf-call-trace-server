@@ -60,7 +60,10 @@ class CallRecord(Base, TimestampMixin):
         lazy="selectin",
     )
 
-    spam_report_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # server_default mirrors the Alembic migration (coherent metadata).
+    spam_report_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
 
     def __repr__(self) -> str:  # no phone number in logs
         return f"<CallRecord id={self.id} owner={self.owner_id} direction={self.direction.value}>"

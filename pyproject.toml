@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lonewolf-call-trace-server"
-version = "0.2.0"
+version = "0.2.1"
 description = "LONEWOLF CALL TRACE - backend FastAPI per analisi legittima di dati di chiamate forniti dall'utente"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -23,6 +23,11 @@ dev = [
     "pytest>=8.3",
     "httpx>=0.27",
     "ruff>=0.8",
+]
+# Production PostgreSQL driver: install with pip install -e ".[postgres]"
+# and use DATABASE_URL="postgresql+psycopg://user:password@host:5432/db"
+postgres = [
+    "psycopg[binary]>=3.2",
 ]
 
 [tool.hatch.build.targets.wheel]
