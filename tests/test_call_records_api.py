@@ -160,3 +160,31 @@ def test_purge_explicit_zero_disables_configured_retention(client, monkeypatch):
         assert client.get("/call-records", headers=TOKEN_A).json()["total"] == 1
     finally:
         get_settings.cache_clear()
+
+
+
+def test_spam_reports_list_is_paginated_and_owner_scoped(client):
+    first = client.post("/call-records", json=_payload(), headers=TOKEN_A).json()
+    second = client.post("/call-records", json=_payload(direction="missed"), headers=TOKEN_A).json()
+    one = client.post(
+        f"/call-records/{first['id']}/spam-reports",
+        json={"category": "spam", "description": "prima"},
+        headers=TOKEN_A,
+    )
+    two = client.post(
+        f"/call-records/{first['id']}/spam-reports",
+        json={"category": "fraud", "description": "seconda"},
+        headers=TOKEN_A,
+    )
+    assert one.status_code == 201
+    assert two.status_code == 201
+    page = client.get(f"/call-records/{first['id']}/spam-reports?limit=1", headers=TOKEN_A)
+    assert page.status_code == 200
+    assert page.json()["total"] == 2
+    assert len(page.json()["items"]) == 1
+    assert client.get(
+        f"/call-records/{first['id']}/spam-reports", headers=TOKEN_B
+    ).status_code == 404
+    assert client.get(
+        f"/call-records/{second['id']}/spam-reports", headers=TOKEN_A
+    ).json() == {"items": [], "total": 0}
