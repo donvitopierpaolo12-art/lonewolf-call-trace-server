@@ -1,7 +1,7 @@
 """Tests for authenticated, aggregate-only AI report generation."""
 
-from app.ai.dependencies import get_ai_provider
 from app.ai.contracts import AgentAnalysis, FinalReport
+from app.ai.dependencies import get_ai_provider
 
 
 TOKEN_A = {"Authorization": "Bearer token-a"}
