@@ -48,6 +48,7 @@ def create_call_record(db: Session, owner_id: str, data: CallRecordCreate) -> Ca
         notes=data.notes,
     )
     db.add(record)
+    _flush_or_raise(db)
     record_audit_event(db, owner_id, "call_record.created", "call_record", record.id)
     _commit_or_raise(db)
     logger.info("Call record created for owner %s", owner_id)
@@ -179,6 +180,7 @@ def add_spam_report(
     record.spam_report_count += 1
     # Keep the ORM relationship and identity map synchronized for cascades.
     record.spam_reports.append(report)
+    _flush_or_raise(db)
     record_audit_event(db, owner_id, "spam_report.created", "spam_report", report.id)
     _commit_or_raise(db)
     logger.info("Spam report added to record %s for owner %s", record_id, owner_id)
@@ -250,8 +252,9 @@ def get_owner_analytics(db: Session, owner_id: str, days: int) -> dict:
 def create_blocked_number(db: Session, owner_id: str, data: BlockedNumberCreate) -> BlockedNumber:
     blocked = BlockedNumber(owner_id=owner_id, phone_number=data.phone_number, reason=data.reason)
     db.add(blocked)
-    record_audit_event(db, owner_id, "blocked_number.created", "blocked_number", blocked.id)
     try:
+        db.flush()
+        record_audit_event(db, owner_id, "blocked_number.created", "blocked_number", blocked.id)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -288,6 +291,19 @@ def delete_blocked_number(db: Session, owner_id: str, blocked_id: str) -> None:
 
 
 # --- helpers ---
+
+
+def _flush_or_raise(db: Session) -> None:
+    """Flush pending entities so generated identifiers are available to audit rows."""
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise ConflictError("Data conflicts with existing records") from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.error("Database error: %s", type(exc).__name__)
+        raise DatabaseError("Database error") from exc
 
 
 def _commit_or_raise(db: Session) -> None:
