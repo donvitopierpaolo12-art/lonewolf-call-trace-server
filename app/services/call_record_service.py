@@ -17,9 +17,9 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models import AuditEvent, BlockedNumber, CallRecord, Direction, SpamReport
-from app.services.audit_service import record_audit_event
 from app.schemas.blocked_number import BlockedNumberCreate
 from app.schemas.call_record import CallRecordCreate, CallRecordUpdate, SpamReportCreate
+from app.services.audit_service import record_audit_event
 
 logger = logging.getLogger(__name__)
 
