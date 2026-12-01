@@ -3,7 +3,6 @@
 from fastapi import HTTPException, status
 
 from app.ai.mistral import MistralProvider
-from app.ai.providers import AIProviderNotConfigured
 from app.core.config import get_settings
 
 
