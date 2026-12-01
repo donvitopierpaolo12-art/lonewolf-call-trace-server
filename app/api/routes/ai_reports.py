@@ -3,13 +3,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
+from app.ai.contracts import AnalyticsContext, FinalReport
 from app.ai.dependencies import get_ai_provider
 from app.ai.mistral import AIProviderTimeout
 from app.ai.orchestrator import MultiAgentOrchestrator
 from app.ai.providers import AIProviderError, StructuredAIProvider
 from app.core.auth import require_owner
 from app.db.session import get_db
-from app.ai.contracts import AnalyticsContext, FinalReport
 from app.schemas.analytics import AnalyticsSummary
 from app.services.call_record_service import get_owner_analytics
 
