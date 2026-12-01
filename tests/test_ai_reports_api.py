@@ -1,8 +1,6 @@
 """Tests for authenticated, aggregate-only AI report generation."""
 
-from app.ai.contracts import AgentAnalysis, FinalReport
-from app.ai.dependencies import get_ai_provider
-from app.ai.providers import AIProviderError, AIProviderTimeout
+from app.ai import contracts, dependencies, providers
 
 
 TOKEN_A = {"Authorization": "Bearer token-a"}
@@ -14,13 +12,13 @@ class FakeReportProvider:
 
     async def generate_structured(self, *, system_prompt, payload, response_model):
         self.payloads.append(payload)
-        if response_model is AgentAnalysis:
+        if response_model is contracts.AgentAnalysis:
             return AgentAnalysis(
                 agent="sentinel" if len(self.payloads) == 1 else "shadow",
                 summary="Verifica di test",
                 findings=[],
             )
-        return FinalReport(
+        return contracts.FinalReport(
             title="Rapporto LONEWOLF",
             executive_summary="Rapporto generato sui dati aggregati.",
             overall_confidence=0.5,
@@ -45,7 +43,7 @@ def test_ai_report_returns_validated_report_and_only_aggregate_data(client):
     fake = FakeReportProvider()
     from app.main import app
 
-    app.dependency_overrides[get_ai_provider] = lambda: fake
+    app.dependency_overrides[dependencies.get_ai_provider] = lambda: fake
     try:
         response = client.post("/ai/reports?days=30", headers=TOKEN_A)
     finally:
@@ -90,7 +88,7 @@ def test_ai_report_maps_provider_timeout_to_504(client):
     from app.main import app
 
     app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(
-        AIProviderTimeout("internal timeout")
+        providers.AIProviderTimeout("internal timeout")
     )
     try:
         response = client.post("/ai/reports", headers=TOKEN_A)
@@ -105,7 +103,7 @@ def test_ai_report_maps_provider_error_to_502(client):
     from app.main import app
 
     app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(
-        AIProviderError("upstream failure")
+        providers.AIProviderError("upstream failure")
     )
     try:
         response = client.post("/ai/reports", headers=TOKEN_A)
