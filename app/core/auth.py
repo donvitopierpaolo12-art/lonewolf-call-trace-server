@@ -29,7 +29,7 @@ def _check_lockout(client_key: str) -> None:
         current = _FAILURES.get(client_key)
         if current is None:
             return
-        attempts, locked_until = current
+        _, locked_until = current
         if locked_until > now:
             retry_after = max(1, math.ceil(locked_until - now))
             raise HTTPException(
