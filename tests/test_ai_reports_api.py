@@ -1,6 +1,8 @@
 """Tests for authenticated, aggregate-only AI report generation."""
 
-from app.ai import contracts, dependencies, providers
+import app.ai.contracts as contracts
+import app.ai.dependencies as dependencies
+import app.ai.providers as providers
 
 
 TOKEN_A = {"Authorization": "Bearer token-a"}
