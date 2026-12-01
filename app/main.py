@@ -8,8 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
     ai_reports,
-    audit_log,
     analytics,
+    audit_log,
     blocked_numbers,
     call_records,
     health,
