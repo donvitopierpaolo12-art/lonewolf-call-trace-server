@@ -77,4 +77,4 @@ Vedi [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## CI
 
-GitHub Actions (Python 3.12): installazione dipendenze, lint Ruff, verifica import, ciclo migrazioni Alembic (upgrade/downgrade/upgrade) e `pytest` completo (FASE 1 + FASE 2).
+GitHub Actions (Python 3.12): installazione dipendenze, lint Ruff, verifica import, ciclo migrazioni Alembic (upgrade/downgrade/upgrade) verifica del driver e delle migrazioni PostgreSQL, e `pytest` completo (FASE 1 + FASE 2 + FASE 3).
