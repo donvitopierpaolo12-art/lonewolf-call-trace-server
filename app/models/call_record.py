@@ -4,7 +4,7 @@ import enum
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import DateTime, Enum, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -37,8 +37,16 @@ class CallRecord(Base, TimestampMixin):
         default=lambda: datetime.now(timezone.utc),
     )
     duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Store the *value* ("incoming"), not the member name ("INCOMING"),
+    # so the database stays consistent with the Alembic migration.
     direction: Mapped[Direction] = mapped_column(
-        Enum(Direction, name="direction", native_enum=False), nullable=False
+        Enum(
+            Direction,
+            name="direction",
+            native_enum=False,
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        nullable=False,
     )
     is_private_number: Mapped[bool] = mapped_column(nullable=False, default=False)
     is_spam: Mapped[bool] = mapped_column(nullable=False, default=False, index=True)
@@ -52,9 +60,7 @@ class CallRecord(Base, TimestampMixin):
         lazy="selectin",
     )
 
-    spam_report_count: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=0
-    )
+    spam_report_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     def __repr__(self) -> str:  # no phone number in logs
         return f"<CallRecord id={self.id} owner={self.owner_id} direction={self.direction.value}>"
