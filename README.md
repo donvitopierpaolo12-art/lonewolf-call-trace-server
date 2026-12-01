@@ -58,7 +58,8 @@ Endpoint:
 - `GET /`, `GET /health` — servizio e health check
 - `/call-records` — CRUD dei record di chiamata (autenticazione Bearer obbligatoria)
 - `/call-records` DELETE — cancellazione di tutti i dati dell'owner (diritto all'oblio)
-- `/call-records/{id}/spam-reports` — segnalazione spam
+- `/call-records/{id}/spam-reports` — creazione e consultazione paginata delle segnalazioni spam
+- `/analytics/summary?days=30` — statistiche aggregate dell'owner autenticato
 - `/call-records/maintenance/purge` — applicazione della retention policy
 - `/blocked-numbers` — lista di blocco lato utente
 
