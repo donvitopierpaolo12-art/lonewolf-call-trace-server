@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     # Empty = data endpoints disabled. Never logged, never committed.
     OWNER_TOKENS: str = ""
 
+    # Authentication abuse protection (per application process).
+    AUTH_FAILURE_LIMIT: int = 5
+    AUTH_LOCKOUT_SECONDS: int = 300
+
     # Retention policy: delete owner data older than N days.
     # Empty/0 = retention disabled (no automatic deletion).
     RETENTION_DAYS: int = 0
