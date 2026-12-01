@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi import HTTPException
 
 from app import __version__
-from app.api.routes import health
+from app.api.routes import blocked_numbers, call_records, health
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.security import (
@@ -38,7 +38,7 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
         max_age=600,
     )
@@ -49,6 +49,15 @@ def create_app() -> FastAPI:
     application.add_exception_handler(Exception, unhandled_exception_handler)
 
     application.include_router(health.router)
+    application.include_router(call_records.router, prefix="/call-records", tags=["call-records"])
+    application.include_router(blocked_numbers.router)
+
+    # Development convenience: create tables on startup.
+    # Production must run Alembic migrations instead.
+    if settings.CREATE_TABLES_ON_STARTUP and settings.DATABASE_URL.startswith("sqlite"):
+        from app.db.session import init_db
+
+        init_db()
 
     logger.info("Application %s v%s initialized", settings.APP_NAME, __version__)
     return application
