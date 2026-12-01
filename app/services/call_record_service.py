@@ -54,8 +54,13 @@ def create_call_record(db: Session, owner_id: str, data: CallRecordCreate) -> Ca
 
 def get_call_record(db: Session, owner_id: str, record_id: str) -> CallRecord:
     """Return the record only if it belongs to owner_id."""
-    record = db.get(CallRecord, record_id)
-    if record is None or record.owner_id != owner_id:
+    record = db.scalar(
+        select(CallRecord).where(
+            CallRecord.id == record_id,
+            CallRecord.owner_id == owner_id,
+        )
+    )
+    if record is None:
         # Same response for "not found" and "not yours": no existence leak.
         raise NotFoundError("Call record not found")
     return record
@@ -200,8 +205,13 @@ def list_blocked_numbers(db: Session, owner_id: str) -> list[BlockedNumber]:
 
 
 def delete_blocked_number(db: Session, owner_id: str, blocked_id: str) -> None:
-    blocked = db.get(BlockedNumber, blocked_id)
-    if blocked is None or blocked.owner_id != owner_id:
+    blocked = db.scalar(
+        select(BlockedNumber).where(
+            BlockedNumber.id == blocked_id,
+            BlockedNumber.owner_id == owner_id,
+        )
+    )
+    if blocked is None:
         raise NotFoundError("Blocked number not found")
     db.delete(blocked)
     _commit_or_raise(db)

@@ -95,7 +95,7 @@ class CallRecordRead(BaseModel):
     notes: str | None
     created_at: datetime
     updated_at: datetime
-    spam_reports: list[SpamReportRead] = []
+    spam_reports: list[SpamReportRead] = Field(default_factory=list)
 
 
 class CallRecordList(BaseModel):

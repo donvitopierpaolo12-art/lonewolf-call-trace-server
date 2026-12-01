@@ -2,7 +2,6 @@
 
 from fastapi import APIRouter
 
-from app import __version__
 from app.core.config import get_settings
 
 router = APIRouter()
@@ -15,7 +14,7 @@ async def health_check() -> dict:
     return {
         "status": "ok",
         "app": settings.APP_NAME,
-        "version": __version__,
+        "version": settings.APP_VERSION,
     }
 
 

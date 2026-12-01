@@ -6,7 +6,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import __version__
 from app.api.routes import blocked_numbers, call_records, health
 from app.core.config import get_settings
 from app.core.logging import configure_logging
@@ -26,7 +25,7 @@ def create_app() -> FastAPI:
 
     application = FastAPI(
         title=settings.APP_NAME,
-        version=__version__,
+        version=settings.APP_VERSION,
         docs_url="/docs" if not settings.is_production else None,
         redoc_url=None,
         openapi_url="/openapi.json" if not settings.is_production else None,
