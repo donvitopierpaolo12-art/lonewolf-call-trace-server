@@ -177,6 +177,65 @@ def add_spam_report(
     return report
 
 
+# --- Spam report queries and owner analytics ---
+
+
+def list_spam_reports_for_record(
+    db: Session, owner_id: str, record_id: str, limit: int = 50, offset: int = 0
+) -> tuple[list[SpamReport], int]:
+    """List reports for one record, after verifying that it belongs to the owner."""
+    get_call_record(db, owner_id, record_id)
+    query = select(SpamReport).where(
+        SpamReport.owner_id == owner_id,
+        SpamReport.call_record_id == record_id,
+    )
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    items = list(
+        db.scalars(query.order_by(SpamReport.created_at.desc()).limit(limit).offset(offset))
+    )
+    return items, int(total)
+
+
+def get_owner_analytics(db: Session, owner_id: str, days: int) -> dict:
+    """Return aggregate statistics using only records and reports owned by owner_id."""
+    since = datetime.now(UTC) - timedelta(days=days)
+    call_scope = (CallRecord.owner_id == owner_id, CallRecord.call_at >= since)
+    report_scope = (SpamReport.owner_id == owner_id, SpamReport.created_at >= since)
+    direction_rows = db.execute(
+        select(CallRecord.direction, func.count(CallRecord.id))
+        .where(*call_scope)
+        .group_by(CallRecord.direction)
+    ).all()
+    directions = {direction.value: int(count) for direction, count in direction_rows}
+    total_calls = db.scalar(select(func.count(CallRecord.id)).where(*call_scope)) or 0
+    spam_calls = db.scalar(
+        select(func.count(CallRecord.id)).where(*call_scope, CallRecord.is_spam.is_(True))
+    ) or 0
+    total_reports = db.scalar(
+        select(func.count(SpamReport.id)).where(*report_scope)
+    ) or 0
+    blocked_numbers = db.scalar(
+        select(func.count(BlockedNumber.id)).where(BlockedNumber.owner_id == owner_id)
+    ) or 0
+    category_rows = db.execute(
+        select(SpamReport.category, func.count(SpamReport.id))
+        .where(*report_scope)
+        .group_by(SpamReport.category)
+        .order_by(SpamReport.category)
+    ).all()
+    return {
+        "period_days": days,
+        "total_calls": int(total_calls),
+        "incoming_calls": directions.get(Direction.INCOMING.value, 0),
+        "outgoing_calls": directions.get(Direction.OUTGOING.value, 0),
+        "missed_calls": directions.get(Direction.MISSED.value, 0),
+        "spam_calls": int(spam_calls),
+        "spam_reports": int(total_reports),
+        "blocked_numbers": int(blocked_numbers),
+        "reports_by_category": {category: int(count) for category, count in category_rows},
+    }
+
+
 # --- Blocked numbers ---
 
 

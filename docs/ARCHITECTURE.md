@@ -47,3 +47,18 @@ Tutti i modelli estendono `TimestampMixin` (created_at/updated_at) e hanno `owne
 ## CI
 
 Step aggiunti (workflow FASE 1 non eliminato): verifica migrazioni Alembic su SQLite; suite completa pytest.
+
+
+## FASE 3 — Segnalazioni e analytics owner-scoped
+
+La FASE 3 aggiunge consultazione e analisi senza condividere dati tra proprietari:
+
+- `GET /call-records/{id}/spam-reports`: elenco paginato delle segnalazioni
+  associate a un record dell'owner autenticato; record altrui o inesistente = 404.
+- `GET /analytics/summary?days=30`: statistiche aggregate su una finestra
+  di 1–3650 giorni: chiamate per direzione, chiamate marcate spam,
+  segnalazioni per categoria e numeri nella lista di blocco.
+- Ogni query applica `owner_id` nel database; l'output analytics non contiene
+  numeri telefonici né dati identificativi di terzi.
+- Nessun dato viene inviato a servizi AI esterni: l'analisi è deterministica e locale.
+- Nessuna migrazione è richiesta: sono utilizzate le tabelle esistenti.

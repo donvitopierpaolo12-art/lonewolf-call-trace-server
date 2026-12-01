@@ -15,6 +15,7 @@ from app.schemas.call_record import (
     CallRecordRead,
     CallRecordUpdate,
     SpamReportCreate,
+    SpamReportList,
     SpamReportRead,
 )
 from app.services import call_record_service as svc
@@ -112,6 +113,26 @@ async def erase_my_data(
     """Right to erasure: delete every call record of the calling owner."""
     deleted = svc.delete_all_for_owner(db, owner_id)
     return {"deleted": deleted}
+
+
+@router.get("/{record_id}/spam-reports", response_model=SpamReportList)
+async def list_spam_reports(
+    record_id: str,
+    owner_id: str = Depends(require_owner),
+    db: Session = Depends(get_db),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> SpamReportList:
+    try:
+        items, total = svc.list_spam_reports_for_record(
+            db, owner_id, record_id, limit=limit, offset=offset
+        )
+    except NotFoundError as exc:
+        _map_service_errors(exc)
+    return SpamReportList(
+        items=[SpamReportRead.model_validate(item) for item in items],
+        total=total,
+    )
 
 
 @router.post("/{record_id}/spam-reports", response_model=SpamReportRead, status_code=201)
