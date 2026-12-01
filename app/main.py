@@ -6,7 +6,15 @@ from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import ai_reports, analytics, blocked_numbers, call_records, health
+from app.api.routes import (
+    ai_reports,
+    analytics,
+    blocked_numbers,
+    call_records,
+    health,
+    security_status,
+    system_monitor,
+)
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.security import (
@@ -51,6 +59,8 @@ def create_app() -> FastAPI:
     application.include_router(blocked_numbers.router)
     application.include_router(analytics.router)
     application.include_router(ai_reports.router)
+    application.include_router(security_status.router)
+    application.include_router(system_monitor.router)
 
     # Development convenience: create tables on startup.
     # Production must run Alembic migrations instead.
