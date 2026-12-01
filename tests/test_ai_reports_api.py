@@ -2,8 +2,7 @@
 
 from app.ai.contracts import AgentAnalysis, FinalReport
 from app.ai.dependencies import get_ai_provider
-from app.ai.mistral import AIProviderTimeout
-from app.ai.providers import AIProviderError
+from app.ai.providers import AIProviderError, AIProviderTimeout
 
 
 TOKEN_A = {"Authorization": "Bearer token-a"}
