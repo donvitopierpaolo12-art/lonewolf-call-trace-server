@@ -5,7 +5,7 @@ import json
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from app.ai.providers import AIProviderError, StructuredAIProvider
 
@@ -62,7 +62,7 @@ class MistralProvider(StructuredAIProvider):
             return response_model.model_validate_json(content)
         except AIProviderError:
             raise
-        except (KeyError, IndexError, TypeError, ValueError, ValidationError) as exc:
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise AIProviderError("Mistral returned an invalid structured response") from exc
 
     def _send(self, body: dict) -> dict:
@@ -88,7 +88,7 @@ class MistralProvider(StructuredAIProvider):
             return parsed
         except HTTPError as exc:
             raise AIProviderError(f"Mistral request failed with HTTP {exc.code}") from None
-        except (TimeoutError,):
+        except TimeoutError:
             raise AIProviderTimeout("Mistral request timed out") from None
         except URLError as exc:
             if isinstance(exc.reason, TimeoutError):
