@@ -64,6 +64,8 @@ Endpoint:
 - `/call-records/{id}/spam-reports` — creazione e consultazione paginata delle segnalazioni spam
 - `/analytics/summary?days=30` — statistiche aggregate dell'owner autenticato
 - `POST /ai/reports?days=30` — rapporto multi-agente SENTINEL → SHADOW → NEXUS (richiede Mistral API key)
+- `GET /security/status` — controlli di configurazione di sicurezza, autenticazione obbligatoria e nessun segreto esposto
+- `GET /system/monitor` — stato database e configurazione AI, senza chiamate esterne
 - `/call-records/maintenance/purge` — applicazione della retention policy
 - `/blocked-numbers` — lista di blocco lato utente
 
