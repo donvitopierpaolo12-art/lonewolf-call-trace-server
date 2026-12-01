@@ -1,6 +1,5 @@
 """FASE 2 API tests: auth enforcement, CRUD, isolation via HTTP."""
 
-import pytest
 from fastapi.testclient import TestClient
 
 TOKEN_A = {"Authorization": "Bearer token-a"}

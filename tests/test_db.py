@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy import inspect, text
 
-from app.models import SpamReport, Direction
+from app.models import BlockedNumber, CallRecord, SpamReport, Direction
 from app.schemas.blocked_number import BlockedNumberCreate
 from app.schemas.call_record import CallRecordCreate, CallRecordUpdate, SpamReportCreate
 from app.services import call_record_service as svc
