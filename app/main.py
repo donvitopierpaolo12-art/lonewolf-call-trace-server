@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
     ai_reports,
+    audit_log,
     analytics,
     blocked_numbers,
     call_records,
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
     application.include_router(call_records.router, prefix="/call-records", tags=["call-records"])
     application.include_router(blocked_numbers.router)
     application.include_router(analytics.router)
+    application.include_router(audit_log.router)
     application.include_router(ai_reports.router)
     application.include_router(security_status.router)
     application.include_router(system_monitor.router)
