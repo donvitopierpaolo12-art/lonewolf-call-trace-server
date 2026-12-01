@@ -7,14 +7,10 @@ from urllib.request import Request, urlopen
 
 from pydantic import BaseModel
 
-from app.ai.providers import AIProviderError, StructuredAIProvider
+from app.ai.providers import AIProviderError, AIProviderTimeout, StructuredAIProvider
 
 MISTRAL_CHAT_COMPLETIONS_URL = "https://api.mistral.ai/v1/chat/completions"
 _MAX_RESPONSE_BYTES = 2_000_000
-
-
-class AIProviderTimeout(AIProviderError):
-    """The configured AI provider did not respond before the timeout."""
 
 
 class MistralProvider(StructuredAIProvider):
