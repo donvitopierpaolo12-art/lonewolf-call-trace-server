@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     # Production must use Alembic migrations.
     CREATE_TABLES_ON_STARTUP: bool = True
 
+    # Optional Mistral AI provider.
+    MISTRAL_API_KEY: str = ""
+    MISTRAL_MODEL: str = "mistral-large-latest"
+    MISTRAL_TIMEOUT_SECONDS: int = 45
+
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT.lower() == "production"
