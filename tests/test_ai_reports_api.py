@@ -87,13 +87,13 @@ class FailingProvider:
 def test_ai_report_maps_provider_timeout_to_504(client):
     from app.main import app
 
-    app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(
-        providers.providers.AIProviderTimeout("internal timeout")
+    app.dependency_overrides[dependencies.get_ai_provider] = lambda: FailingProvider(
+        providers.AIProviderTimeout("internal timeout")
     )
     try:
         response = client.post("/ai/reports", headers=TOKEN_A)
     finally:
-        app.dependency_overrides.pop(get_ai_provider, None)
+        app.dependency_overrides.pop(dependencies.get_ai_provider, None)
 
     assert response.status_code == 504
     assert "internal timeout" not in response.text
@@ -103,7 +103,7 @@ def test_ai_report_maps_provider_error_to_502(client):
     from app.main import app
 
     app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(
-        providers.providers.AIProviderError("upstream failure")
+        providers.AIProviderError("upstream failure")
     )
     try:
         response = client.post("/ai/reports", headers=TOKEN_A)
