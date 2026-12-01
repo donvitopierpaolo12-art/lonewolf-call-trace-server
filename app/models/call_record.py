@@ -1,6 +1,6 @@
 """CallRecord model: a call voluntarily provided by its owner."""
 
-import enum
+from enum import StrEnum
 import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -18,7 +18,7 @@ def _new_id() -> str:
     return uuid.uuid4().hex
 
 
-class Direction(str, enum.Enum):
+class Direction(StrEnum):
     """Call direction, as declared by the owner."""
 
     INCOMING = "incoming"
