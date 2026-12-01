@@ -9,6 +9,20 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lonewolf_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lonewolf_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
 
@@ -20,7 +34,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e ".[dev,postgres]"
 
       - name: Lint (ruff)
         run: ruff check app tests
@@ -32,6 +46,16 @@ jobs:
         env:
           DATABASE_URL: "sqlite:////tmp/ci_migrations.db"
         run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          alembic current
+
+      - name: Verify PostgreSQL driver and migrations
+        env:
+          DATABASE_URL: "postgresql+psycopg://postgres:postgres@localhost:5432/lonewolf_ci"
+        run: |
+          python -c "import os; from sqlalchemy import create_engine, text; engine=create_engine(os.environ['DATABASE_URL']); connection=engine.connect(); assert connection.execute(text('SELECT 1')).scalar_one() == 1; connection.close(); engine.dispose()"
           alembic upgrade head
           alembic downgrade base
           alembic upgrade head
