@@ -8,9 +8,21 @@
 
 L'orchestratore esegue le tre fasi in sequenza: il verificatore riceve l'analisi di SENTINEL e i dati originali; NEXUS riceve entrambi i risultati. Ogni output è validato con modelli Pydantic a schema chiuso.
 
-## Stato della prima implementazione
+## Integrazione Mistral
 
-Questa fase introduce contratti, prompt specializzati, orchestrazione e test con provider simulato. Non effettua ancora chiamate a modelli esterni: l'adapter Mistral/OpenAI verrà aggiunto dopo la scelta esplicita del provider e del modello. Nessuna chiave API è necessaria o deve essere salvata nel repository.
+- Provider: Mistral Chat Completions API `/v1/chat/completions`.
+- Output JSON mode, con schema Pydantic nel prompt e validazione locale obbligatoria.
+- Modello configurabile tramite `MISTRAL_MODEL` (default `mistral-large-latest`).
+- Timeout configurabile tramite `MISTRAL_TIMEOUT_SECONDS`.
+- Chiave letta esclusivamente da `MISTRAL_API_KEY`; non inserirla nel repository.
+- Endpoint autenticato: `POST /ai/reports?days=30`.
+- Il rapporto è generato al momento e non viene persistito in questa versione.
+- Senza chiave, l'endpoint risponde 503 senza chiamate esterne.
+- Timeout ed errori upstream sono convertiti in risposte HTTP generiche; i segreti non vengono restituiti.
+
+## Stato dei test
+
+La CI usa un provider simulato: nessuna chiave Mistral o credito API è necessario per i test.
 
 ## Privacy e limiti
 
