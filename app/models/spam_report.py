@@ -1,7 +1,5 @@
 """SpamReport model: an owner-reported spam classification of a call."""
 
-import uuid
-
 from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 

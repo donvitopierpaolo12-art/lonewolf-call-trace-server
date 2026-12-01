@@ -4,8 +4,6 @@ This is a user-side preference list only. It does not interact with any
 telephony network or operator system.
 """
 
-import uuid
-
 from sqlalchemy import String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
