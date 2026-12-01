@@ -170,7 +170,8 @@ def add_spam_report(
     )
     record.is_spam = True
     record.spam_report_count += 1
-    db.add(report)
+    # Keep the ORM relationship and identity map synchronized for cascades.
+    record.spam_reports.append(report)
     _commit_or_raise(db)
     logger.info("Spam report added to record %s for owner %s", record_id, owner_id)
     return report
