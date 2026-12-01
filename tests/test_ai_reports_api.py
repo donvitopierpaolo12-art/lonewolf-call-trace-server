@@ -36,6 +36,11 @@ def test_ai_report_returns_validated_report_and_only_aggregate_data(client):
         json={"direction": "incoming", "phone_number": "+39 333 1234567"},
         headers=TOKEN_A,
     )
+    client.post(
+        "/call-records",
+        json={"direction": "outgoing"},
+        headers={"Authorization": "Bearer token-b"},
+    )
     fake = FakeReportProvider()
     from app.main import app
 
@@ -52,7 +57,21 @@ def test_ai_report_returns_validated_report_and_only_aggregate_data(client):
     serialized = str(fake.payloads)
     assert "+39 333 1234567" not in serialized
     assert "phone_number" not in serialized
+    assert fake.payloads[0]["analytics"]["total_calls"] == 1
 
 
 def test_ai_report_rejects_invalid_period(client):
     assert client.post("/ai/reports?days=0", headers=TOKEN_A).status_code == 422
+
+
+def test_ai_report_is_disabled_without_mistral_api_key(client, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("MISTRAL_API_KEY", "")
+    get_settings.cache_clear()
+    try:
+        response = client.post("/ai/reports", headers=TOKEN_A)
+    finally:
+        get_settings.cache_clear()
+
+    assert response.status_code == 503
