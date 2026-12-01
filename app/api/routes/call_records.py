@@ -15,8 +15,8 @@ from app.schemas.call_record import (
     CallRecordRead,
     CallRecordUpdate,
     SpamReportCreate,
-    SpamReportRead,
     SpamReportList,
+    SpamReportRead,
 )
 from app.services import call_record_service as svc
 from app.services.call_record_service import ConflictError, DatabaseError, NotFoundError
