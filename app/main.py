@@ -1,0 +1,57 @@
+"""FastAPI application factory for LONEWOLF CALL TRACE."""
+
+import logging
+
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi import HTTPException
+
+from app import __version__
+from app.api.routes import health
+from app.core.config import get_settings
+from app.core.logging import configure_logging
+from app.core.security import (
+    http_exception_handler,
+    unhandled_exception_handler,
+    validation_exception_handler,
+)
+
+configure_logging()
+logger = logging.getLogger(__name__)
+
+
+def create_app() -> FastAPI:
+    """Build and configure the FastAPI application."""
+    settings = get_settings()
+
+    application = FastAPI(
+        title=settings.APP_NAME,
+        version=__version__,
+        docs_url="/docs" if not settings.is_production else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if not settings.is_production else None,
+    )
+
+    # CORS: restrictive by default; origins must be explicitly configured.
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
+        max_age=600,
+    )
+
+    # Centralized, safe error handling.
+    application.add_exception_handler(HTTPException, http_exception_handler)
+    application.add_exception_handler(RequestValidationError, validation_exception_handler)
+    application.add_exception_handler(Exception, unhandled_exception_handler)
+
+    application.include_router(health.router)
+
+    logger.info("Application %s v%s initialized", settings.APP_NAME, __version__)
+    return application
+
+
+app = create_app()
