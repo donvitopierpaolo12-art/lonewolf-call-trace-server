@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     # Empty = data endpoints disabled. Never logged, never committed.
     OWNER_TOKENS: str = ""
 
+    # Authentication abuse protection (per application process).
+    AUTH_FAILURE_LIMIT: int = 5
+    AUTH_LOCKOUT_SECONDS: int = 300
+
     # Retention policy: delete owner data older than N days.
     # Empty/0 = retention disabled (no automatic deletion).
     RETENTION_DAYS: int = 0
@@ -42,6 +46,11 @@ class Settings(BaseSettings):
     # Dev convenience only: create tables on startup (SQLite/dev).
     # Production must use Alembic migrations.
     CREATE_TABLES_ON_STARTUP: bool = True
+
+    # Optional Mistral AI provider.
+    MISTRAL_API_KEY: str = ""
+    MISTRAL_MODEL: str = "mistral-large-latest"
+    MISTRAL_TIMEOUT_SECONDS: int = 45
 
     @property
     def is_production(self) -> bool:
