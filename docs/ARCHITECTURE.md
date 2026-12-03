@@ -62,3 +62,8 @@ La FASE 3 aggiunge consultazione e analisi senza condividere dati tra proprietar
   numeri telefonici né dati identificativi di terzi.
 - Nessun dato viene inviato a servizi AI esterni: l'analisi è deterministica e locale.
 - Nessuna migrazione è richiesta: sono utilizzate le tabelle esistenti.
+
+
+## FASE AI — Fondazione multi-agente
+
+La struttura iniziale dei tre agenti, i contratti tipizzati e l'orchestratore provider-neutral sono descritti in [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md). In questa fase non vengono ancora inviate richieste a modelli esterni: l'integrazione reale richiede la scelta del provider e la configurazione sicura della relativa chiave API.
