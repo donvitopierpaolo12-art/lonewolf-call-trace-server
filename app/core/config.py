@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "LONEWOLF CALL TRACE"
-    APP_VERSION: str = "0.2.1"
+    APP_VERSION: str = "0.3.0"
     ENVIRONMENT: str = "development"  # development | staging | production
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"
